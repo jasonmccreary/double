@@ -1,0 +1,1 @@
+`expects()` accepts a single method, 2 arguments given. Call it once for each method.

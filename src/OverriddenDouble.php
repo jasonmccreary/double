@@ -47,11 +47,15 @@ final class OverriddenDouble implements DoubleInterface
 
     public function expects(string $method): MethodExpectation
     {
+        Double::assertSingleMethod('expects', func_num_args());
+
         return Double::registerExpectation($this->double, $method, required: true);
     }
 
     public function allows(string $method): MethodExpectation
     {
+        Double::assertSingleMethod('allows', func_num_args());
+
         return Double::registerExpectation($this->double, $method, required: false);
     }
 
@@ -71,6 +75,8 @@ final class OverriddenDouble implements DoubleInterface
 
     public function received(string $method): ReceivedAssertion
     {
+        Double::assertSingleMethod('received', func_num_args());
+
         return Double::received($this->double, $method);
     }
 

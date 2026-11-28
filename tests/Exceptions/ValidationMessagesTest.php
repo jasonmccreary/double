@@ -8,8 +8,10 @@ use JMac\Testing\Double;
 use JMac\Testing\Engine\MethodExpectation;
 use JMac\Testing\Matching\Argument;
 use JMac\Testing\Matching\PatternMatcher;
+use JMac\Testing\Tests\Support\AuthorizerInterface;
 use JMac\Testing\Tests\Support\Book;
 use JMac\Testing\Tests\Support\BookRepositoryInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * Golden-file coverage for the plain \InvalidArgumentException/\LogicException
@@ -118,6 +120,32 @@ final class ValidationMessagesTest extends GoldenFileTestCase
         } catch (\InvalidArgumentException $exception) {
             $this->assertMatchesGolden('with-whole-call-marker-by-name', $exception->getMessage());
         }
+    }
+
+    #[DataProvider('verbs')]
+    public function test_renders_verb_with_several_methods(string $verb): void
+    {
+        $doubles = [
+            Double::for(BookRepositoryInterface::class),
+            Double::for(AuthorizerInterface::class, override: true),
+        ];
+
+        foreach ($doubles as $double) {
+            try {
+                $double->{$verb}('find', 'save');
+            } catch (\InvalidArgumentException $exception) {
+                $this->assertMatchesGolden($verb.'-rejects-several-methods', $exception->getMessage());
+
+                continue;
+            }
+
+            $this->fail('Expected an InvalidArgumentException.');
+        }
+    }
+
+    public static function verbs(): array
+    {
+        return [['expects'], ['allows'], ['received']];
     }
 
     public function test_renders_returns_with_no_values(): void

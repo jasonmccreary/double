@@ -18,7 +18,13 @@ You may [automate the conversion from Mockery to Double](https://laravelshift.co
 | `shouldReceive('foo')->andReturn($a, $b)` | `allows('foo')->returns($a, $b)` |
 | `shouldReceive('foo')->andThrow($e)` | `allows('foo')->throws($e)` |
 | `shouldReceive('foo')->andReturnUsing($fn)` | `allows('foo')->resolves($fn)` |
+| `shouldReceive('a', 'b')->andReturn($x)` | `allows('a')->returns($x)` and `allows('b')->returns($x)`. See [below](#one-method-per-call) |
+| `shouldReceive(['a' => $x, 'b' => $y])` | `allows('a')->returns($x)` and `allows('b')->returns($y)` |
+| `shouldReceive()->a($arg)` | `allows('a')->with($arg)` |
+| `shouldNotReceive('foo')` | `expects('foo')->never()` |
+| `shouldNotReceive('a', 'b')` | `expects('a')->never()` and `expects('b')->never()` |
 | `shouldHaveReceived('foo')` | `received('foo')` |
+| `shouldHaveReceived()->a($arg)` | `received('a')->with($arg)` |
 | `shouldNotHaveReceived('foo')` | `received('foo')->never()` |
 | `shouldNotHaveBeenCalled()` | `unused()`. See [the trap below](#no-mockeryspy-just-doublefor) |
 | `once()` / `twice()` | `times(1)` / `times(2)` |
@@ -61,6 +67,19 @@ Gate::swap($gate->instance());
 ```
 
 That's `Gate::swap($gate->instance())`, not `Gate::swap($gate)` — `$gate` here is the wrapper `override: true` hands back, not something `Gate`-shaped itself. And regardless of whether a given facade needed `override` to get a double at all: once you've `swap()`'d one in, configure it directly (`$gate->expects(...)`, as above) rather than calling `Gate::expects(...)`/`Gate::shouldReceive(...)` afterward — Laravel's own `Facade::isMock()` check doesn't recognize a Double, so those static passthroughs quietly build and swap in a brand-new, unrelated Mockery mock instead of reaching the one you already configured.
+
+### One method per call
+
+Mockery's `shouldReceive()` and `shouldNotReceive()` accept several methods at once. `expects()`, `allows()`, and `received()` each take exactly one, and throw if you pass more. Write one call per method:
+
+```php
+// Mockery
+$repository->shouldReceive('find', 'first')->andReturn($book);
+
+// Double
+$repository->allows('find')->returns($book);
+$repository->allows('first')->returns($book);
+```
 
 ### Stubbing methods behind `__call()`
 

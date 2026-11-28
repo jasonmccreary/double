@@ -32,11 +32,15 @@ trait DoubleControlMethods
 
     public function expects(string $method): MethodExpectation
     {
+        Double::assertSingleMethod('expects', func_num_args());
+
         return Double::registerExpectation($this, $method, required: true);
     }
 
     public function allows(string $method): MethodExpectation
     {
+        Double::assertSingleMethod('allows', func_num_args());
+
         return Double::registerExpectation($this, $method, required: false);
     }
 
@@ -62,6 +66,8 @@ trait DoubleControlMethods
 
     public function received(string $method): ReceivedAssertion
     {
+        Double::assertSingleMethod('received', func_num_args());
+
         return Double::received($this, $method);
     }
 
