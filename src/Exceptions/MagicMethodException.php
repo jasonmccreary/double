@@ -20,6 +20,7 @@ class MagicMethodException extends DoubleException
         public readonly string $target,
         public readonly string $method,
         public readonly bool $fabricated = false,
+        public readonly bool $received = false,
     ) {
         parent::__construct(self::lead($this->render()));
     }
@@ -29,7 +30,8 @@ class MagicMethodException extends DoubleException
         // No fabricatedNote() here, unlike its siblings: like the static-method
         // restriction, this holds regardless of how the double came to exist.
         return sprintf(
-            'Can\'t configure `%s` on a double for `%s` since it\'s a magic method. Magic methods can\'t be doubled.',
+            'Can\'t %s `%s` on a double for `%s` since it\'s a magic method. Magic methods can\'t be doubled.',
+            $this->received ? 'verify' : 'configure',
             $this->method,
             $this->target,
         );

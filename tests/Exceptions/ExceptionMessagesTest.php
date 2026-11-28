@@ -434,6 +434,48 @@ final class ExceptionMessagesTest extends GoldenFileTestCase
         $this->assertMatchesGolden('magic-method', $exception->getMessage());
     }
 
+    public function test_renders_unknown_method_for_received(): void
+    {
+        $exception = new UnknownMethodException('BookRepositoryInterface', 'bogus', received: true);
+
+        $this->assertMatchesGolden('unknown-method-received', $exception->getMessage());
+    }
+
+    public function test_renders_unknown_method_call_for_received(): void
+    {
+        $exception = new UnknownMethodException('CacheManager', 'get', declaresCall: true, received: true);
+
+        $this->assertMatchesGolden('unknown-method-call-received', $exception->getMessage());
+    }
+
+    public function test_renders_protected_method_for_received(): void
+    {
+        $exception = new UnknownMethodException('FilesystemManager', 'get', visibility: 'protected', received: true);
+
+        $this->assertMatchesGolden('unknown-method-protected-received', $exception->getMessage());
+    }
+
+    public function test_renders_private_method_for_received(): void
+    {
+        $exception = new UnknownMethodException('FilesystemManager', 'get', visibility: 'private', received: true);
+
+        $this->assertMatchesGolden('unknown-method-private-received', $exception->getMessage());
+    }
+
+    public function test_renders_static_method_for_received(): void
+    {
+        $exception = new StaticMethodException('HasStaticMethod', 'make', received: true);
+
+        $this->assertMatchesGolden('static-method-received', $exception->getMessage());
+    }
+
+    public function test_renders_magic_method_for_received(): void
+    {
+        $exception = new MagicMethodException('HasMagicMethod', '__call', received: true);
+
+        $this->assertMatchesGolden('magic-method-received', $exception->getMessage());
+    }
+
     public function test_renders_out_of_order_call(): void
     {
         $exception = new OutOfOrderCallException('Connection', 'open', 'close');

@@ -643,7 +643,7 @@ final class Double
     {
         $state = self::stateFor($double);
 
-        self::assertConfigurable($state, $method);
+        self::assertConfigurable($state, $method, received: true);
 
         $assertion = new ReceivedAssertion($state, $method);
 
@@ -691,7 +691,7 @@ final class Double
      * the double's own real code can call it. The check runs only here, at
      * registration: configure non-public methods after passthru().
      */
-    private static function assertConfigurable(DoubleState $state, string $method): void
+    private static function assertConfigurable(DoubleState $state, string $method, bool $received = false): void
     {
         $declaringCandidate = $state->declaringCandidate($method);
 
@@ -702,15 +702,16 @@ final class Double
                 $state->isFabricated(),
                 DidYouMean::suggest($method, $state->declarableMethodNames()),
                 declaresCall: $state->declaresCall(),
+                received: $received,
             );
         }
 
         if ($state->isStatic($declaringCandidate, $method)) {
-            throw new StaticMethodException($state->target(), $method, $state->isFabricated());
+            throw new StaticMethodException($state->target(), $method, $state->isFabricated(), received: $received);
         }
 
         if (str_starts_with($method, '__') && ! in_array($method, ClassGenerator::DOUBLEABLE_MAGIC_METHODS, true)) {
-            throw new MagicMethodException($state->target(), $method, $state->isFabricated());
+            throw new MagicMethodException($state->target(), $method, $state->isFabricated(), received: $received);
         }
 
         // PHP runs the doubleable magic methods itself, never through __call().
@@ -721,7 +722,7 @@ final class Double
         $visibility = $state->nonPublicVisibility($declaringCandidate, $method);
 
         if ($visibility !== null) {
-            throw new UnknownMethodException($state->target(), $method, $state->isFabricated(), visibility: $visibility, declaresCall: true);
+            throw new UnknownMethodException($state->target(), $method, $state->isFabricated(), visibility: $visibility, declaresCall: true, received: $received);
         }
     }
 

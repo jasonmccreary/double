@@ -1,0 +1,4 @@
+
+Can't verify `get` on a double for `CacheManager` because it doesn't declare this method.
+
+`get` may be handled by `__call()`, but only declared methods can be doubled. Instead, double the class that declares `get`.

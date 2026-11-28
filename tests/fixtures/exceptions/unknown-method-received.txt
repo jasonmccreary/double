@@ -1,0 +1,2 @@
+
+Can't verify `bogus` on a double for `BookRepositoryInterface` because it doesn't declare this method.

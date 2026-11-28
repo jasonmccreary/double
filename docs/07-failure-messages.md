@@ -129,8 +129,8 @@ When the class declares `__call()`, the message also explains that a method only
 Can't configure `get` on a double for `CacheManager` because it
 doesn't declare this method.
 
-`get` may be handled by `__call()`, but Double only configures
-declared methods. Instead, double the class that declares `get`.
+`get` may be handled by `__call()`, but only declared methods can
+be doubled. Instead, double the class that declares `get`.
 ```
 
 ## A call didn't match an `expects()`

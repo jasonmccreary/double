@@ -1492,7 +1492,7 @@ final class DoubleTest extends TestCase
         $double = Double::for(BookRepositoryInterface::class);
 
         $this->expectException(UnknownMethodException::class);
-        $this->expectExceptionMessage('bogus');
+        $this->expectExceptionMessage('Can\'t verify `bogus`');
 
         $double->received('bogus');
     }
@@ -1512,7 +1512,7 @@ final class DoubleTest extends TestCase
         $double = Double::for(HasStaticMethod::class);
 
         $this->expectException(StaticMethodException::class);
-        $this->expectExceptionMessage('static method');
+        $this->expectExceptionMessage('Can\'t verify `make`');
 
         $double->received('make');
     }
@@ -1522,7 +1522,7 @@ final class DoubleTest extends TestCase
         $double = Double::for(HasMagicMethod::class);
 
         $this->expectException(MagicMethodException::class);
-        $this->expectExceptionMessage('magic method');
+        $this->expectExceptionMessage('Can\'t verify `__call`');
 
         $double->received('__call');
     }
@@ -1536,7 +1536,7 @@ final class DoubleTest extends TestCase
         $double = Double::for(DiskManager::class)->strict();
 
         $this->expectException(UnknownMethodException::class);
-        $this->expectExceptionMessage('`put` may be handled by `__call()`, but Double only configures declared methods. Instead, double the class that declares `put`.');
+        $this->expectExceptionMessage('`put` may be handled by `__call()`, but only declared methods can be doubled. Instead, double the class that declares `put`.');
 
         $double->expects('put');
     }
@@ -1619,7 +1619,7 @@ final class DoubleTest extends TestCase
         $double->get('tags.json');
 
         $this->expectException(UnknownMethodException::class);
-        $this->expectExceptionMessage('protected method');
+        $this->expectExceptionMessage('Can\'t verify `get`');
 
         $double->received('get');
     }

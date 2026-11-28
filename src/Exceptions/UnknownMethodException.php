@@ -16,7 +16,7 @@ namespace JMac\Testing\Exceptions;
  * outside call lands there instead of on the method.
  *
  * $declaresCall is whether the target declares __call(). For an undeclared
- * method, the message then explains why Double still won't configure it.
+ * method, the message then explains why it still can't be doubled.
  */
 class UnknownMethodException extends DoubleException
 {
@@ -27,25 +27,30 @@ class UnknownMethodException extends DoubleException
         public readonly ?string $suggestion = null,
         public readonly ?string $visibility = null,
         public readonly bool $declaresCall = false,
+        public readonly bool $received = false,
     ) {
         parent::__construct(self::lead($this->render()));
     }
 
     private function render(): string
     {
+        $verb = $this->received ? 'verify' : 'configure';
+
         if ($this->visibility !== null) {
             return sprintf(
-                'Can\'t configure `%s` on a double for `%s` since it\'s a %s method. Calls from outside the class go to `__call()` instead, so they never reach it.%s%s',
+                'Can\'t %s `%s` on a double for `%s` since it\'s a %s method. Calls from outside the class go to `__call()` instead, so they never reach it.%s%s',
+                $verb,
                 $this->method,
                 $this->target,
                 $this->visibility,
-                $this->visibility === 'protected' ? ' If real code calls it, configure it after `passthru()`.' : '',
+                $this->visibility === 'protected' ? sprintf(' If real code calls it, %s it after `passthru()`.', $verb) : '',
                 self::fabricatedNote($this->fabricated),
             );
         }
 
         return sprintf(
-            'Can\'t configure `%s` on a double for `%s` because it doesn\'t declare this method.%s%s%s',
+            'Can\'t %s `%s` on a double for `%s` because it doesn\'t declare this method.%s%s%s',
+            $verb,
             $this->method,
             $this->target,
             $this->suggestion !== null ? sprintf(' Did you mean `%s`?', $this->suggestion) : '',
@@ -57,7 +62,7 @@ class UnknownMethodException extends DoubleException
     private function callExplanation(): string
     {
         return sprintf(
-            "\n\n`%s` may be handled by `__call()`, but Double only configures declared methods. Instead, double the class that declares `%s`.",
+            "\n\n`%s` may be handled by `__call()`, but only declared methods can be doubled. Instead, double the class that declares `%s`.",
             $this->method,
             $this->method,
         );
