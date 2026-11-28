@@ -541,6 +541,21 @@ final class Double
     }
 
     /**
+     * @internal PHP silently drops extra arguments, so a variadic Mockery call
+     * converted literally (`allows('a', 'b')`) would only configure the first.
+     */
+    public static function assertSingleMethod(string $verb, int $count): void
+    {
+        if ($count > 1) {
+            throw new \InvalidArgumentException(sprintf(
+                '`%s()` accepts a single method, %d arguments given. Call it once for each method.',
+                $verb,
+                $count,
+            ));
+        }
+    }
+
+    /**
      * @internal
      */
     public static function registerExpectation(object $double, string $method, bool $required): MethodExpectation
