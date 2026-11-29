@@ -354,7 +354,7 @@ final class ExceptionMessagesTest extends GoldenFileTestCase
 
     public function test_renders_mode_configuration(): void
     {
-        $exception = new ModeConfigurationException('BookRepository', 'Strict', 'Strict');
+        $exception = new ModeConfigurationException('BookRepository', 'Strict', 'Passthru');
 
         $this->assertMatchesGolden('mode-configuration', $exception->getMessage());
     }
@@ -627,7 +627,7 @@ final class ExceptionMessagesTest extends GoldenFileTestCase
 
     public function test_renders_mode_configuration_on_a_fabricated_double(): void
     {
-        $exception = new ModeConfigurationException('SecondLink', 'Strict', 'Strict', fabricated: true);
+        $exception = new ModeConfigurationException('SecondLink', 'Strict', 'Passthru', fabricated: true);
 
         $this->assertMatchesGolden('mode-configuration-fabricated', $exception->getMessage());
     }
