@@ -656,6 +656,51 @@ final class MethodExpectationTest extends TestCase
         );
     }
 
+    public function test_compare_arguments_shows_the_properties_that_differ_between_two_objects(): void
+    {
+        $expectation = (new MethodExpectation('save', required: true))->with(new Book('Dune'));
+
+        $this->assertSame(
+            [
+                'kind' => 'comparisons',
+                'comparisons' => [
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- %s(title: 'Dune')\n+ %s(title: 'Emma')", Book::class, Book::class)],
+                ],
+            ],
+            $expectation->compareArguments([new Book('Emma')]),
+        );
+    }
+
+    public function test_compare_arguments_shows_the_objects_that_differ_between_two_arrays(): void
+    {
+        $expectation = (new MethodExpectation('save', required: true))->with([new Book('Dune')]);
+
+        $this->assertSame(
+            [
+                'kind' => 'comparisons',
+                'comparisons' => [
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- [0 => %s(title: 'Dune')]\n+ [0 => %s(title: 'Emma')]", Book::class, Book::class)],
+                ],
+            ],
+            $expectation->compareArguments([[new Book('Emma')]]),
+        );
+    }
+
+    public function test_compare_arguments_notes_a_different_instance_for_same(): void
+    {
+        $expectation = (new MethodExpectation('save', required: true))->with(Argument::same(new Book('Dune')));
+
+        $this->assertSame(
+            [
+                'kind' => 'comparisons',
+                'comparisons' => [
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- %s\n+ %s (different instance)", Book::class, Book::class)],
+                ],
+            ],
+            $expectation->compareArguments([new Book('Dune')]),
+        );
+    }
+
     /**
      * A differing element count already reads clearly as "array(2)" vs.
      * "array(3)" — no need for the full dump when the short form isn't

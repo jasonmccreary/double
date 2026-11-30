@@ -549,7 +549,7 @@ final class DoubleTest extends TestCase
         $double->draw(Suit::Hearts);
 
         $this->expectException(PHPUnitAmbiguousExpectationException::class);
-        $this->expectExceptionMessage('has `draw(JMac\\Testing\\Tests\\Support\\Suit)` registered 2 times.');
+        $this->expectExceptionMessage('has `draw(JMac\\Testing\\Tests\\Support\\Suit::Hearts)` registered 2 times.');
 
         $double->verify();
     }

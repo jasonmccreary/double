@@ -7,6 +7,7 @@ namespace JMac\Testing\Engine;
 use JMac\Testing\Diagnostics\ArgumentFormatter;
 use JMac\Testing\Diagnostics\Pluralizer;
 use JMac\Testing\Diagnostics\StringDiffer;
+use JMac\Testing\Diagnostics\ValueDiffer;
 use JMac\Testing\Diagnostics\ValueFormatter;
 use JMac\Testing\Matching\AllMatcher;
 use JMac\Testing\Matching\AnyMatcher;
@@ -15,6 +16,7 @@ use JMac\Testing\Matching\EqualsMatcher;
 use JMac\Testing\Matching\Matcher;
 use JMac\Testing\Matching\NoneMatcher;
 use JMac\Testing\Matching\RemainingMatcher;
+use JMac\Testing\Matching\SameMatcher;
 
 /**
  * One configured expects()/allows() entry.
@@ -417,7 +419,9 @@ final class MethodExpectation
      * worth diffing directly: long strings get StringDiffer, and two arrays
      * whose ValueFormatter::describe() output would otherwise collide (same
      * element count, different content) get a full var_export() dump
-     * instead of two identical-looking "array(N)" lines. Every other shape
+     * instead of two identical-looking "array(N)" lines. Objects, and arrays
+     * containing them, show only what differs (see ValueDiffer), since a dump
+     * of either could be enormous or circular. Every other shape
      * (type checks, patterns, predicates, short values) falls back to the
      * matcher's own describe() paired against the actual value.
      */
@@ -431,11 +435,32 @@ final class MethodExpectation
             }
 
             if (is_array($expected) && is_array($actual) && ValueFormatter::describe($expected) === ValueFormatter::describe($actual)) {
-                return sprintf("- %s\n+ %s", var_export($expected, true), var_export($actual, true));
+                return self::containsObject($expected) || self::containsObject($actual)
+                    ? ValueDiffer::diff($expected, $actual)
+                    : sprintf("- %s\n+ %s", var_export($expected, true), var_export($actual, true));
+            }
+
+            if (is_object($expected) && is_object($actual)) {
+                return ValueDiffer::diff($expected, $actual);
             }
         }
 
-        return sprintf("- %s\n+ %s", $matcher->describe(), ValueFormatter::describe($actual));
+        $description = $matcher->describe();
+
+        return $matcher instanceof SameMatcher && is_object($actual) && $description === ValueFormatter::describe($actual)
+            ? ValueDiffer::differentInstance($description)
+            : sprintf("- %s\n+ %s", $description, ValueFormatter::describe($actual));
+    }
+
+    private static function containsObject(array $values): bool
+    {
+        foreach ($values as $value) {
+            if (is_object($value) || (is_array($value) && self::containsObject($value))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
