@@ -283,8 +283,12 @@
 <td><code>Argument::contains(...)</code>. See <a href="/argument-matching#searching-a-collection">searching a collection</a></td>
 </tr>
 <tr>
-<td><code>Mockery::mustBe($value)</code> / <code>isEqual($value)</code></td>
+<td><code>Mockery::mustBe($value)</code></td>
 <td>a plain value passed to <code>with()</code>, already the default</td>
+</tr>
+<tr>
+<td><code>Mockery::isEqual($value)</code></td>
+<td>a plain value passed to <code>with()</code>, or <code>Argument::satisfies(fn ($actual) =&gt; $actual == $value)</code> to keep the loose comparison</td>
 </tr>
 <tr>
 <td><code>Mockery::isSame($value)</code></td>
@@ -309,10 +313,67 @@
 <div class="code-block"><div class="code-block-header"><span class="code-lang">php</span><button type="button" class="copy-button" aria-label="Copy code"><svg class="copy-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" stroke="currentColor" stroke-width="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7" stroke="currentColor" stroke-width="1.5"/></svg><svg class="check-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10.5l4 4 8-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><pre><code class="language-php torchlight"><!-- Syntax highlighted by torchlight.dev --><div class='line'><span style="color: #637777;">//</span><span style="color: #637777;"> connectToCluster(array $config, array $clusterOptions, array $options) — 3 params</span></div><div class='line'><span style="color: #BEC5D4;">$connector</span><span style="color: #7FDBCA;">-&gt;</span><span style="color: #82AAFF;">expects</span><span style="color: #D6DEEB;">(</span><span style="color: #D9F5DD;">&#39;</span><span style="color: #ECC48D;">connectToCluster</span><span style="color: #D9F5DD;">&#39;</span><span style="color: #D6DEEB;">)</span><span style="color: #7FDBCA;">-&gt;</span><span style="color: #82AAFF;">with</span><span style="color: #D6DEEB;">(</span></div><div class='line'><span style="color: #D6DEEB;">    </span><span style="color: #FFCB8B;">Argument</span><span style="color: #7FDBCA;">::</span><span style="color: #82AAFF;">satisfies</span><span style="color: #D6DEEB;">(</span><span style="color: #C792EA;">fn</span><span style="color: #D6DEEB;"> </span><span style="color: #D9F5DD;">(</span><span style="color: #BEC5D4;">$configArg</span><span style="color: #D9F5DD;">)</span><span style="color: #D6DEEB;"> =&gt; </span><span style="color: #BEC5D4;">$config</span><span style="color: #D6DEEB;"> </span><span style="color: #C792EA;">===</span><span style="color: #D6DEEB;"> </span><span style="color: #BEC5D4;">$configArg</span><span style="color: #D6DEEB;">),</span></div><div class='line'><span style="color: #D6DEEB;">    </span><span style="color: #FFCB8B;">Argument</span><span style="color: #7FDBCA;">::</span><span style="color: #82AAFF;">remaining</span><span style="color: #D6DEEB;">(), </span><span style="color: #637777;">//</span><span style="color: #637777;"> was implicit in Mockery&#39;s single-param closure</span></div><div class='line'><span style="color: #D6DEEB;">);</span></div></code></pre></div>
 <p><code>Argument::remaining()</code> (see <a href="/argument-matching#trailing-arguments">trailing arguments</a>) is the explicit equivalent of Mockery's implicit &quot;closure took fewer params than the call had arguments&quot; behavior.</p>
 <p>If the closure's logic genuinely spans several arguments together — not just &quot;ignore the rest,&quot; but a check that needs two or more real values at once — <code>Argument::all()</code> (see <a href="/argument-matching#custom-logic-across-every-argument">custom logic across every argument</a>) is the direct equivalent of <code>withArgs(closure)</code> itself: it hands the predicate the whole real argument list, the same way Mockery always did.</p>
-<h3 id="comparison-is-strict-not-loose">Comparison is strict, not loose</h3>
-<p>A plain value passed to <code>with()</code>/<code>returns()</code> is compared with <code>===</code>-like strictness. Mockery's default comparison is loose <code>==</code>, which for an object argument checked against a string triggers <code>__toString()</code> coercion — a <code>Carbon</code> instance and a date string can compare equal under Mockery even though they're different types. Double never does this coercion; the two are simply unequal.</p>
+<h3 id="comparing-arguments">Comparing arguments</h3>
+<p>A plain value passed to <code>with()</code> follows <a href="/argument-matching">one rule</a>: objects match equal objects (<code>==</code>). Everything else must be identical (<code>===</code>), including each value in an array.</p>
+<p>Mockery does nearly the opposite. It compares with a loose <code>==</code>, unless the expected value is an object, which must be the same instance:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>with()</code> gets</th>
+<th>Call passes</th>
+<th>Mockery</th>
+<th>Double</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>1</code></td>
+<td><code>'1'</code></td>
+<td>match</td>
+<td>no match</td>
+</tr>
+<tr>
+<td><code>['a' =&gt; 1, 'b' =&gt; 2]</code></td>
+<td><code>['b' =&gt; 2, 'a' =&gt; 1]</code></td>
+<td>match</td>
+<td>no match</td>
+</tr>
+<tr>
+<td>a string</td>
+<td>an object whose <code>__toString()</code> returns it</td>
+<td>match (since 1.6.10)</td>
+<td>no match</td>
+</tr>
+<tr>
+<td><code>Order::class</code></td>
+<td>an <code>Order</code> instance</td>
+<td>match</td>
+<td>no match</td>
+</tr>
+<tr>
+<td>an object</td>
+<td>an equal, separate object</td>
+<td>no match</td>
+<td>match</td>
+</tr>
+<tr>
+<td>an array containing an object</td>
+<td>an array containing an equal object</td>
+<td>match</td>
+<td>match</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two of these need a matcher when you convert:</p>
+<ul>
+<li><strong>Expectations told apart by instance.</strong> Two <code>allows()</code> with equal objects both match, so the most recent one answers every call. Use <code>Argument::same($object)</code>.</li>
+<li><strong>A class name meaning &quot;an instance of&quot;.</strong> <code>with(Order::class)</code> becomes <code>with(Argument::type(Order::class))</code>.</li>
+</ul>
 <p>Converting a suite from Mockery can surface real, previously-silent bugs this way: an expectation that &quot;passed&quot; for years under <code>==</code> may legitimately fail under Double because it was never actually checking what it looked like it was checking. If that happens, look at what's actually being compared before assuming the conversion introduced the problem — a <code>-&gt;with()</code> value that reads as a string may need <code>Argument::satisfies()</code> with an explicit cast if the real call genuinely passes an object.</p>
 <p>A call that doesn't match an <code>allows()-&gt;with()</code> returns a safe default (often <code>null</code>) in <a href="/creating-doubles#loose-the-default">Loose mode</a>, whereas Mockery throws. For example, PHP coerces <code>1</code> passed to a <code>string</code> parameter into <code>'1'</code>, which doesn't match <code>with(1)</code>. If the arguments matter, use <code>expects()</code>, which <a href="/failure-messages#a-call-didnt-match-an-expects">fails immediately</a> with an argument diff.</p>
+<h3 id="calls-the-application-catches">Calls the application catches</h3>
+<p>Mockery throws when a call has no matching expectation, but if the application catches that exception, the test can still pass. At most, <code>MockeryPHPUnitIntegration</code> marks it risky. Double <a href="/verification#checking-your-expectations-verify">fails at verification</a> even when the failure was caught.</p>
+<p>This can fail a test that passed for the wrong reason. For example, an <code>assertStatus(500)</code> where the 500 came from Mockery's own exception.</p>
 <h2 id="modes-not-mock-kinds">Modes, not mock kinds</h2>
 <p>Mockery starts with a choice: a mock, a spy, or a partial mock. Here, there's one kind of thing (a double), and the equivalent choice is a mode you add on top of it, covered fully in <a href="/creating-doubles">creating doubles</a>:</p>
 <ul>

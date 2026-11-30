@@ -316,6 +316,8 @@ $repository->find(456); // throws, nothing was configured for this
 
 Any call that doesn't match a configured expectation fails immediately, by name. Reach for this when you'd rather a test fail the moment its setup is incomplete, instead of discovering it indirectly further down.
 
+A method the class only handles through `__call()` isn't intercepted, so the real `__call()` runs in every mode.
+
 ### Passthru
 
 ```php
@@ -504,8 +506,8 @@ $cache->expects('get'); // CacheManager forwards get() through __call()
 // Can't configure `get` on a double for `CacheManager` because it
 // doesn't declare this method.
 //
-// `get` may be handled by `__call()`, but Double only configures
-// declared methods. Instead, double the class that declares `get`.
+// `get` may be handled by `__call()`, but only declared methods can
+// be doubled. Instead, double the class that declares `get`.
 ```
 
 See [why doesn't Double mock magic methods](https://testdoublephp.com/blog/why-doesnt-double-mock-magic-methods) for what to double instead in those cases, and why it usually ends up being the stronger test.
@@ -528,7 +530,18 @@ A passthru double is exempt, since its own real code can call the method. The ch
 
 # Argument matching
 
-A plain value passed to `with()` covers most tests: `with(123)` matches the literal `123`. What "matches" means depends on the value's type. Scalars, arrays, and `null` are compared with `===`, so the actual argument must be identical in type and value — `123` matches `123` but not `'123'`. For arrays, that includes key order: `['a' => 1, 'b' => 2]` doesn't match `['b' => 2, 'a' => 1]`. Objects are compared with `==` instead, so the actual argument must be `==`-equal: same class, same property values, but not necessarily the same instance. That default is enough for most calls, since most tests care that the right data arrived, not that it's the very same object reference.
+A plain value passed to `with()` covers most tests. One rule decides whether it matches:
+
+**Objects match equal objects (`==`). Everything else must be identical (`===`), including each value in an array.**
+
+```php
+$repository->allows('find')->with(123);           // matches 123, but not '123'
+$repository->allows('findAll')->with([1, 2]);     // matches [1, 2], but not [2, 1] or ['1', '2']
+$repository->allows('save')->with($book);         // matches $book, or a separate but equal Book
+$repository->allows('saveAll')->with([$book]);    // matches [$book], or an array with an equal Book
+```
+
+Arrays must have the same keys in the same order. Objects compare their properties with `==` too, so a property of `1` equals `'1'`. Two doubles are never equal, so a double only matches itself. That default is enough for most calls, since most tests care that the right data arrived, not that it's the very same object reference.
 
 For anything looser than that (any argument at all, an instance of a class, a string in a particular shape, or that exact instance rather than merely an equal one), reach for `Argument` and its dynamic matchers.
 
@@ -806,6 +819,17 @@ When a differing value is a long string, its diff elides whatever's shared inste
     + '…m dolor sit Baz amet, con…'
 ```
 
+Two objects of the same class show only the first property that differs, with `...` if there are more. Two doubles of the same type show their object ids:
+
+```
+  book:
+    - App\Book(title: 'Dune', ...)
+    + App\Book(title: 'Emma', ...)
+  handler:
+    - Double(Handler)#12
+    + Double(Handler)#15
+```
+
 A multi-line string (a JSON body, a rendered template, a SQL statement) diffs line by line instead, the same way a `git diff` would — only the changed line, plus a line of context on each side, survives:
 
 ```
@@ -874,8 +898,8 @@ When the class declares `__call()`, the message also explains that a method only
 Can't configure `get` on a double for `CacheManager` because it
 doesn't declare this method.
 
-`get` may be handled by `__call()`, but Double only configures
-declared methods. Instead, double the class that declares `get`.
+`get` may be handled by `__call()`, but only declared methods can
+be doubled. Instead, double the class that declares `get`.
 ```
 
 ## A call didn't match an `expects()`
@@ -1197,7 +1221,8 @@ Mockery would stub any method name on a mock, whether or not the real class decl
 | `Mockery::notAnyOf($a, $b)` | `Argument::not()->any($a, $b)` |
 | `Mockery::not($value)` | `Argument::not($value)` |
 | `Mockery::contains(...)` / `hasKey(...)` / `hasValue(...)` | `Argument::contains(...)`. See [searching a collection](05-argument-matching.md#searching-a-collection) |
-| `Mockery::mustBe($value)` / `isEqual($value)` | a plain value passed to `with()`, already the default |
+| `Mockery::mustBe($value)` | a plain value passed to `with()`, already the default |
+| `Mockery::isEqual($value)` | a plain value passed to `with()`, or `Argument::satisfies(fn ($actual) => $actual == $value)` to keep the loose comparison |
 | `Mockery::isSame($value)` | `Argument::same($value)` |
 | `Mockery::ducktype(...)` | not available. See [below](#a-few-things-that-didnt-carry-over) |
 | `andAnyOtherArgs()` | `Argument::remaining()` |
@@ -1219,13 +1244,35 @@ $connector->expects('connectToCluster')->with(
 
 If the closure's logic genuinely spans several arguments together — not just "ignore the rest," but a check that needs two or more real values at once — `Argument::all()` (see [custom logic across every argument](05-argument-matching.md#custom-logic-across-every-argument)) is the direct equivalent of `withArgs(closure)` itself: it hands the predicate the whole real argument list, the same way Mockery always did.
 
-### Comparison is strict, not loose
+### Comparing arguments
 
-A plain value passed to `with()`/`returns()` is compared with `===`-like strictness. Mockery's default comparison is loose `==`, which for an object argument checked against a string triggers `__toString()` coercion — a `Carbon` instance and a date string can compare equal under Mockery even though they're different types. Double never does this coercion; the two are simply unequal.
+A plain value passed to `with()` follows [one rule](05-argument-matching.md): objects match equal objects (`==`). Everything else must be identical (`===`), including each value in an array.
+
+Mockery does nearly the opposite. It compares with a loose `==`, unless the expected value is an object, which must be the same instance:
+
+| `with()` gets | Call passes | Mockery | Double |
+|---|---|---|---|
+| `1` | `'1'` | match | no match |
+| `['a' => 1, 'b' => 2]` | `['b' => 2, 'a' => 1]` | match | no match |
+| a string | an object whose `__toString()` returns it | match (since 1.6.10) | no match |
+| `Order::class` | an `Order` instance | match | no match |
+| an object | an equal, separate object | no match | match |
+| an array containing an object | an array containing an equal object | match | match |
+
+Two of these need a matcher when you convert:
+
+- **Expectations told apart by instance.** Two `allows()` with equal objects both match, so the most recent one answers every call. Use `Argument::same($object)`.
+- **A class name meaning "an instance of".** `with(Order::class)` becomes `with(Argument::type(Order::class))`.
 
 Converting a suite from Mockery can surface real, previously-silent bugs this way: an expectation that "passed" for years under `==` may legitimately fail under Double because it was never actually checking what it looked like it was checking. If that happens, look at what's actually being compared before assuming the conversion introduced the problem — a `->with()` value that reads as a string may need `Argument::satisfies()` with an explicit cast if the real call genuinely passes an object.
 
 A call that doesn't match an `allows()->with()` returns a safe default (often `null`) in [Loose mode](03-creating-doubles.md#loose-the-default), whereas Mockery throws. For example, PHP coerces `1` passed to a `string` parameter into `'1'`, which doesn't match `with(1)`. If the arguments matter, use `expects()`, which [fails immediately](07-failure-messages.md#a-call-didnt-match-an-expects) with an argument diff.
+
+### Calls the application catches
+
+Mockery throws when a call has no matching expectation, but if the application catches that exception, the test can still pass. At most, `MockeryPHPUnitIntegration` marks it risky. Double [fails at verification](06-verification.md#checking-your-expectations-verify) even when the failure was caught.
+
+This can fail a test that passed for the wrong reason. For example, an `assertStatus(500)` where the 500 came from Mockery's own exception.
 
 ## Modes, not mock kinds
 
