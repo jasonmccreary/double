@@ -6,6 +6,8 @@ namespace JMac\Testing\Tests\Matching;
 
 use JMac\Testing\Matching\EqualsMatcher;
 use JMac\Testing\Tests\Support\Book;
+use JMac\Testing\Tests\Support\StringableTitle;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class EqualsMatcherTest extends TestCase
@@ -57,6 +59,46 @@ final class EqualsMatcherTest extends TestCase
 
         $this->assertTrue($matcher->matches([['book' => new Book('Some Title')]]));
         $this->assertFalse($matcher->matches([['book' => new Book('Other Title')]]));
+    }
+
+    #[DataProvider('nonObjects')]
+    public function test_an_object_never_matches_a_value_that_is_not_an_object(mixed $actual): void
+    {
+        $matcher = new EqualsMatcher(new StringableTitle('Some Title'));
+
+        $this->assertFalse($matcher->matches($actual));
+    }
+
+    #[DataProvider('nonObjects')]
+    public function test_an_object_nested_in_an_array_never_matches_a_value_that_is_not_an_object(mixed $actual): void
+    {
+        $matcher = new EqualsMatcher(['title' => new StringableTitle('Some Title')]);
+
+        $this->assertFalse($matcher->matches(['title' => $actual]));
+    }
+
+    public static function nonObjects(): array
+    {
+        return [
+            'equal string' => ['Some Title'],
+            'true' => [true],
+            'int' => [1],
+            'float' => [1.0],
+            'array' => [['title' => 'Some Title']],
+            'null' => [null],
+        ];
+    }
+
+    public function test_a_string_does_not_match_an_object(): void
+    {
+        $this->assertFalse((new EqualsMatcher('Some Title'))->matches(new StringableTitle('Some Title')));
+    }
+
+    public function test_explain_mismatch_describes_an_object_and_a_string(): void
+    {
+        $matcher = new EqualsMatcher(new StringableTitle('Some Title'));
+
+        $this->assertSame("expected JMac\\Testing\\Tests\\Support\\StringableTitle, got 'Some Title'", $matcher->explainMismatch('Some Title'));
     }
 
     public function test_describe_renders_the_expected_value(): void

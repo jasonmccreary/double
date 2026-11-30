@@ -7,6 +7,7 @@ namespace JMac\Testing\Tests\Matching;
 use JMac\Testing\Matching\Argument;
 use JMac\Testing\Matching\NotMatcher;
 use JMac\Testing\Matching\TypeMatcher;
+use JMac\Testing\Tests\Support\StringableTitle;
 use PHPUnit\Framework\TestCase;
 
 final class NotMatcherTest extends TestCase
@@ -52,5 +53,10 @@ final class NotMatcherTest extends TestCase
         $this->assertInstanceOf(NotMatcher::class, $matcher);
         $this->assertTrue($matcher->matches(6));
         $this->assertFalse($matcher->matches(5));
+    }
+
+    public function test_does_not_coerce_an_object_to_a_string(): void
+    {
+        $this->assertTrue(Argument::not(new StringableTitle('Dune'))->matches('Dune'));
     }
 }

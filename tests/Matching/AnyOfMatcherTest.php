@@ -7,6 +7,7 @@ namespace JMac\Testing\Tests\Matching;
 use JMac\Testing\Matching\AnyOfMatcher;
 use JMac\Testing\Matching\Argument;
 use JMac\Testing\Matching\TypeMatcher;
+use JMac\Testing\Tests\Support\StringableTitle;
 use PHPUnit\Framework\TestCase;
 
 final class AnyOfMatcherTest extends TestCase
@@ -78,5 +79,10 @@ final class AnyOfMatcherTest extends TestCase
         $this->assertInstanceOf(AnyOfMatcher::class, $matcher);
         $this->assertTrue($matcher->matches('draft'));
         $this->assertFalse($matcher->matches('deleted'));
+    }
+
+    public function test_does_not_coerce_an_object_to_a_string(): void
+    {
+        $this->assertFalse(Argument::any(new StringableTitle('Dune'))->matches('Dune'));
     }
 }
