@@ -1,6 +1,17 @@
 # Argument matching
 
-A plain value passed to `with()` covers most tests: `with(123)` matches the literal `123`. What "matches" means depends on the value's type. Scalars, arrays, and `null` are compared with `===`, so the actual argument must be identical in type and value — `123` matches `123` but not `'123'`. For arrays, that includes key order: `['a' => 1, 'b' => 2]` doesn't match `['b' => 2, 'a' => 1]`. Objects are compared with `==` instead, so the actual argument must be `==`-equal: same class, same property values, but not necessarily the same instance. That default is enough for most calls, since most tests care that the right data arrived, not that it's the very same object reference.
+A plain value passed to `with()` covers most tests. One rule decides whether it matches:
+
+**Objects match equal objects (`==`). Everything else must be identical (`===`), including each value in an array.**
+
+```php
+$repository->allows('find')->with(123);           // matches 123, but not '123'
+$repository->allows('findAll')->with([1, 2]);     // matches [1, 2], but not [2, 1] or ['1', '2']
+$repository->allows('save')->with($book);         // matches $book, or a separate but equal Book
+$repository->allows('saveAll')->with([$book]);    // matches [$book], or an array with an equal Book
+```
+
+Arrays must have the same keys in the same order. Objects compare their properties with `==` too, so a property of `1` equals `'1'`. That default is enough for most calls, since most tests care that the right data arrived, not that it's the very same object reference.
 
 For anything looser than that (any argument at all, an instance of a class, a string in a particular shape, or that exact instance rather than merely an equal one), reach for `Argument` and its dynamic matchers.
 
@@ -43,7 +54,7 @@ Give `any()` one or more values and it narrows to "matches one of these" rather 
 $repository->allows('save')->with(Argument::same($book))->returns(true);
 ```
 
-A plain object passed to `with()` matches an equivalent object, as described above. `Argument::same()` is for when you need this exact instance and no other, checked with `===`. It's named after PHPUnit's own `assertSame()`.
+A plain object passed to `with()` matches an equivalent object, as described above. `Argument::same()` is for when you need this exact instance and no other, checked with `===`. Use it to tell two doubles of the same type apart, since they can be equal. It's named after PHPUnit's own `assertSame()`.
 
 ## By type
 

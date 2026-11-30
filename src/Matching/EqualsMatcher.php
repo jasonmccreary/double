@@ -9,8 +9,10 @@ use JMac\Testing\Diagnostics\ValueFormatter;
 /**
  * For same-type values, === and == never disagree — using === for
  * everything but objects only removes cross-type surprises like '0' == 0,
- * never a legitimate same-type match. Arrays recurse so an object nested
- * inside one still matches by value instead of by identity.
+ * never a legitimate same-type match. An object only ever matches another
+ * object, since == would otherwise coerce it to the other value's type.
+ * Arrays recurse so an object nested inside one still matches by value
+ * instead of by identity.
  *
  * Like PHP's own === and ==, this doesn't support circular arrays (e.g.
  * `$a['self'] = &$a`) — comparing one recurses until the stack overflows.
@@ -53,7 +55,7 @@ final class EqualsMatcher implements Matcher
         }
 
         return is_object($expected)
-            ? $expected == $actual
+            ? is_object($actual) && $expected == $actual
             : $expected === $actual;
     }
 
