@@ -32,13 +32,18 @@ trait DoubleIdentity
      * matching a Mockery mock's own clone behavior (expectations and call
      * history live as ordinary properties there too, so its clone shares
      * them the same way).
+     *
+     * The id keeps two doubles of the same class from being equal (`==`), so
+     * with($double) never matches another double. A clone stays equal.
      */
     private readonly object $__td_identity;
 
     /** @internal */
     public function __td_identity(): object
     {
-        return $this->__td_identity ??= new \stdClass;
+        static $id = 0;
+
+        return $this->__td_identity ??= (object) ['id' => ++$id];
     }
 
     /** @internal */
