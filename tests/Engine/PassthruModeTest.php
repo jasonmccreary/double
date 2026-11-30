@@ -392,6 +392,58 @@ final class PassthruModeTest extends TestCase
         $fresh->strict();
     }
 
+    public function test_passthru_can_be_repeated(): void
+    {
+        $double = Double::for(StatefulGreeter::class)->passthru(new StatefulGreeter('Ada'));
+
+        $this->assertSame($double, $double->passthru());
+        $this->assertSame('Hello, Ada!', $double->greet());
+    }
+
+    public function test_repeating_passthru_does_not_copy_the_remembered_instance_again(): void
+    {
+        $real = new StatefulGreeter('Ada');
+        $double = Double::for($real)->passthru();
+        (new \ReflectionProperty(StatefulGreeter::class, 'name'))->setValue($real, 'Grace');
+
+        $double->passthru();
+
+        $this->assertSame('Hello, Ada!', $double->greet());
+    }
+
+    public function test_passthru_rejects_a_strict_double_without_copying_state(): void
+    {
+        $double = Double::for(StatefulGreeter::class)->strict();
+
+        try {
+            $double->passthru(new StatefulGreeter('Ada'));
+            $this->fail('Expected ModeConfigurationException to be thrown.');
+        } catch (ModeConfigurationException) {
+            $this->assertFalse((new \ReflectionProperty(StatefulGreeter::class, 'name'))->isInitialized($double));
+        }
+    }
+
+    public function test_passthru_rejects_an_instance_on_a_passthru_double_without_copying_state(): void
+    {
+        $double = Double::for(StatefulGreeter::class)->passthru(new StatefulGreeter('Ada'));
+
+        try {
+            $double->passthru(new StatefulGreeter('Grace'));
+            $this->fail('Expected ModeConfigurationException to be thrown.');
+        } catch (ModeConfigurationException) {
+            $this->assertSame('Hello, Ada!', $double->greet());
+        }
+    }
+
+    public function test_strict_rejects_a_passthru_double(): void
+    {
+        $double = Double::for(InstantiableLogger::class)->passthru();
+
+        $this->expectException(ModeConfigurationException::class);
+
+        $double->strict();
+    }
+
     public function test_passthru_rejects_an_instance_unrelated_to_the_doubled_class(): void
     {
         $double = Double::for(StatefulGreeter::class);

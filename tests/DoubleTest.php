@@ -1161,11 +1161,22 @@ final class DoubleTest extends TestCase
 
     public function test_mode_can_only_be_set_once(): void
     {
-        $double = Double::for(BookRepositoryInterface::class)->strict();
+        $double = Double::for(ConcreteLogger::class)->strict();
 
         $this->expectException(ModeConfigurationException::class);
 
-        $double->strict();
+        $double->passthru();
+    }
+
+    public function test_strict_can_be_repeated(): void
+    {
+        $double = Double::for(BookRepositoryInterface::class)->strict();
+
+        $this->assertSame($double, $double->strict());
+
+        $this->expectException(PHPUnitUnexpectedCallException::class);
+
+        $double->find(456);
     }
 
     public function test_expects_rejects_an_undeclared_method_name(): void

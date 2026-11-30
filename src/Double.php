@@ -576,7 +576,13 @@ final class Double
      */
     public static function strict(object $double): void
     {
-        self::stateFor($double)->setMode(Mode::Strict);
+        $state = self::stateFor($double);
+
+        if ($state->mode() === Mode::Strict) {
+            return;
+        }
+
+        $state->setMode(Mode::Strict);
     }
 
     /**
@@ -598,10 +604,18 @@ final class Double
     public static function passthru(object $double, ?object $realInstance = null): void
     {
         $state = self::stateFor($double);
+
+        // Checked before falling back to the remembered instance, so a
+        // repeated call never copies its state over the double's again.
+        if ($realInstance === null && $state->mode() === Mode::Passthru) {
+            return;
+        }
+
         $target = $state->targetCandidates()[0];
         $realInstance ??= $state->knownInstance();
 
         PassthruInitializer::assertNotInterface($target);
+        $state->assertModeNotSet(Mode::Passthru);
 
         if ($realInstance !== null) {
             PassthruInitializer::copyState($double, $realInstance, $target);

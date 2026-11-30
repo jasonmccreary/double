@@ -260,14 +260,25 @@ final class DoubleState
 
     public function setMode(Mode $mode): void
     {
-        if ($this->mode !== null) {
-            $exception = new ModeConfigurationException($this->label, $this->mode->name, $mode->name, $this->isFabricated());
-            ExceptionFactory::appendOriginNote($exception, $this);
-
-            throw $exception;
-        }
+        $this->assertModeNotSet($mode);
 
         $this->mode = $mode;
+    }
+
+    /**
+     * Separate from setMode() so Double::passthru() can check before it
+     * copies any state onto the double.
+     */
+    public function assertModeNotSet(Mode $attempted): void
+    {
+        if ($this->mode === null) {
+            return;
+        }
+
+        $exception = new ModeConfigurationException($this->label, $this->mode->name, $attempted->name, $this->isFabricated());
+        ExceptionFactory::appendOriginNote($exception, $this);
+
+        throw $exception;
     }
 
     /**

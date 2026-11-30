@@ -6,8 +6,9 @@ namespace JMac\Testing\Exceptions;
 
 /**
  * A double's mode is set once and is immutable after that. Thrown when setup
- * code tries to set it more than once, e.g. ->strict()->strict() or
- * ->strict()->passthru($x).
+ * code tries to change it, e.g. ->strict()->passthru(), or to pass a real
+ * instance to a double already in Passthru mode. Repeating ->strict() or a
+ * bare ->passthru() does nothing.
  */
 class ModeConfigurationException extends DoubleException
 {
