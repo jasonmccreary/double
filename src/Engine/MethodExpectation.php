@@ -448,7 +448,7 @@ final class MethodExpectation
         $description = $matcher->describe();
 
         return $matcher instanceof SameMatcher && is_object($actual) && $description === ValueFormatter::describe($actual)
-            ? ValueDiffer::differentInstance($description)
+            ? ValueDiffer::instances($matcher->expected(), $actual)
             : sprintf("- %s\n+ %s", $description, ValueFormatter::describe($actual));
     }
 

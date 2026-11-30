@@ -686,18 +686,20 @@ final class MethodExpectationTest extends TestCase
         );
     }
 
-    public function test_compare_arguments_notes_a_different_instance_for_same(): void
+    public function test_compare_arguments_identifies_the_instances_for_same(): void
     {
-        $expectation = (new MethodExpectation('save', required: true))->with(Argument::same(new Book('Dune')));
+        $expected = new Book('Dune');
+        $actual = new Book('Dune');
+        $expectation = (new MethodExpectation('save', required: true))->with(Argument::same($expected));
 
         $this->assertSame(
             [
                 'kind' => 'comparisons',
                 'comparisons' => [
-                    ['index' => 0, 'differs' => true, 'text' => sprintf("- %s\n+ %s (different instance)", Book::class, Book::class)],
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- %s#%d\n+ %s#%d", Book::class, spl_object_id($expected), Book::class, spl_object_id($actual))],
                 ],
             ],
-            $expectation->compareArguments([new Book('Dune')]),
+            $expectation->compareArguments([$actual]),
         );
     }
 

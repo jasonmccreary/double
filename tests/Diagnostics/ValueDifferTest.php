@@ -19,9 +19,14 @@ final class ValueDifferTest extends TestCase
         $this->assertDiff('Parcel(id: 1)', 'Parcel(id: 2)', new Parcel(1, 'book'), new Parcel(2, 'book'));
     }
 
-    public function test_shows_protected_and_private_properties(): void
+    public function test_shows_protected_properties(): void
     {
-        $this->assertDiff("Parcel(contents: 'book', tags: [0 => 'a'])", "Parcel(contents: 'map', tags: [0 => 'b'])", new Parcel(1, 'book', ['a']), new Parcel(1, 'map', ['b']));
+        $this->assertDiff("Parcel(contents: 'book')", "Parcel(contents: 'map')", new Parcel(1, 'book'), new Parcel(1, 'map'));
+    }
+
+    public function test_shows_private_properties(): void
+    {
+        $this->assertDiff("Parcel(tags: [0 => 'a'])", "Parcel(tags: [0 => 'b'])", new Parcel(1, tags: ['a']), new Parcel(1, tags: ['b']));
     }
 
     public function test_shows_nested_objects(): void
@@ -49,9 +54,14 @@ final class ValueDifferTest extends TestCase
         $this->assertDiff('stdClass()', 'stdClass(b: 2)', (object) ['a' => 1], (object) ['a' => 1, 'b' => 2]);
     }
 
-    public function test_shows_at_most_three_differences(): void
+    public function test_shows_only_the_first_difference(): void
     {
-        $this->assertDiff('stdClass(a: 1, b: 1, c: 1, ...)', 'stdClass(a: 2, b: 2, c: 2, ...)', (object) ['a' => 1, 'b' => 1, 'c' => 1, 'd' => 1], (object) ['a' => 2, 'b' => 2, 'c' => 2, 'd' => 2]);
+        $this->assertDiff('Parcel(id: 1, ...)', 'Parcel(id: 2, ...)', new Parcel(1, 'book'), new Parcel(2, 'map'));
+    }
+
+    public function test_shows_only_the_first_array_element_that_differs(): void
+    {
+        $this->assertDiff("[0 => Book(title: 'Dune'), ...]", "[0 => Book(title: 'Emma'), ...]", [new Book('Dune'), new Book('Ulysses')], [new Book('Emma'), new Book('Dracula')]);
     }
 
     public function test_shows_enum_cases(): void
@@ -64,19 +74,28 @@ final class ValueDifferTest extends TestCase
         $this->assertDiff('DateTimeImmutable(2020-01-01 00:00:00.000000 +00:00)', 'DateTimeImmutable(2020-01-02 00:00:00.000000 +00:00)', new \DateTimeImmutable('2020-01-01 UTC'), new \DateTimeImmutable('2020-01-02 UTC'));
     }
 
-    public function test_notes_a_different_double(): void
+    public function test_identifies_different_doubles(): void
     {
-        $this->assertDiff('Double(BookRepositoryInterface)', 'Double(BookRepositoryInterface) (different instance)', Double::for(BookRepositoryInterface::class), Double::for(BookRepositoryInterface::class));
+        $expected = Double::for(BookRepositoryInterface::class);
+        $actual = Double::for(BookRepositoryInterface::class);
+
+        $this->assertDiff('Double(BookRepositoryInterface)#'.spl_object_id($expected), 'Double(BookRepositoryInterface)#'.spl_object_id($actual), $expected, $actual);
     }
 
-    public function test_notes_a_different_double_held_by_an_object(): void
+    public function test_identifies_different_doubles_held_by_objects(): void
     {
-        $this->assertDiff('Parcel(contents: Double(BookRepositoryInterface))', 'Parcel(contents: Double(BookRepositoryInterface) (different instance))', new Parcel(1, Double::for(BookRepositoryInterface::class)), new Parcel(1, Double::for(BookRepositoryInterface::class)));
+        $expected = Double::for(BookRepositoryInterface::class);
+        $actual = Double::for(BookRepositoryInterface::class);
+
+        $this->assertDiff(sprintf('Parcel(contents: Double(BookRepositoryInterface)#%d)', spl_object_id($expected)), sprintf('Parcel(contents: Double(BookRepositoryInterface)#%d)', spl_object_id($actual)), new Parcel(1, $expected), new Parcel(1, $actual));
     }
 
-    public function test_notes_a_different_closure(): void
+    public function test_identifies_different_closures(): void
     {
-        $this->assertDiff('Closure', 'Closure (different instance)', fn () => 1, fn () => 1);
+        $expected = fn () => 1;
+        $actual = fn () => 1;
+
+        $this->assertDiff('Closure#'.spl_object_id($expected), 'Closure#'.spl_object_id($actual), $expected, $actual);
     }
 
     public function test_handles_circular_objects(): void
@@ -86,7 +105,7 @@ final class ValueDifferTest extends TestCase
         $actual = new Parcel(2);
         $actual->setContents($actual);
 
-        $this->assertStringContainsString('Parcel(id: 1, ', ValueDiffer::diff($expected, $actual));
+        $this->assertStringContainsString('Parcel(id: 1', ValueDiffer::diff($expected, $actual));
     }
 
     public function test_falls_back_when_no_difference_is_found(): void

@@ -6,8 +6,9 @@ namespace JMac\Testing\Diagnostics;
 
 /**
  * The "- expected\n+ actual" pair for two values ValueFormatter describes
- * identically, e.g. two objects of one class. Shows only the properties or
- * elements that differ.
+ * identically, e.g. two objects of one class. Shows only the first property
+ * or element that differs, with "..." when there are more. Two instances with
+ * nothing else to tell them apart show their object ids, as PHPUnit does.
  *
  * Never uses == on an array or object: comparing circular ones is an error,
  * and the failure being reported must not be replaced by another. Depth is
@@ -19,8 +20,6 @@ final class ValueDiffer
 {
     private const MAX_DEPTH = 3;
 
-    private const MAX_DIFFERENCES = 3;
-
     public static function diff(mixed $expected, mixed $actual): string
     {
         [$left, $right] = self::pair($expected, $actual, strict: true, depth: 0)
@@ -29,9 +28,9 @@ final class ValueDiffer
         return sprintf("- %s\n+ %s", $left, $right);
     }
 
-    public static function differentInstance(string $description): string
+    public static function instances(object $expected, object $actual): string
     {
-        return sprintf("- %s\n+ %s (different instance)", $description, $description);
+        return sprintf("- %s\n+ %s", self::identify($expected), self::identify($actual));
     }
 
     /**
@@ -76,7 +75,7 @@ final class ValueDiffer
         }
 
         if (ValueFormatter::isDouble($expected) || $expected instanceof \Closure) {
-            return [$left, $right.' (different instance)'];
+            return [self::identify($expected), self::identify($actual)];
         }
 
         // Date libraries keep bookkeeping in properties that == ignores.
@@ -116,7 +115,7 @@ final class ValueDiffer
 
         $left = [];
         $right = [];
-        $count = 0;
+        $found = false;
 
         foreach (array_keys($expected + $actual) as $key) {
             $inExpected = array_key_exists($key, $expected);
@@ -133,11 +132,13 @@ final class ValueDiffer
                 continue;
             }
 
-            if (++$count > self::MAX_DIFFERENCES) {
+            if ($found) {
                 $left[''] = $right[''] = '...';
 
                 break;
             }
+
+            $found = true;
 
             if ($pair[0] !== null) {
                 $left[$key] = $pair[0];
@@ -148,7 +149,7 @@ final class ValueDiffer
             }
         }
 
-        return $count === 0 ? null : [$left, $right];
+        return $found ? [$left, $right] : null;
     }
 
     /**
@@ -183,6 +184,11 @@ final class ValueDiffer
         }
 
         return implode(', ', $parts);
+    }
+
+    private static function identify(object $object): string
+    {
+        return sprintf('%s#%d', ValueFormatter::describe($object), spl_object_id($object));
     }
 
     private static function wrap(string $class, string $details): string
