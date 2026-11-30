@@ -541,6 +541,15 @@ final class Double
     }
 
     /**
+     * @internal Used by DoubleIdentity::__td_label(). Doesn't go through
+     * stateFor(), since formatting an instance must never register it.
+     */
+    public static function labelFor(object $double): string
+    {
+        return self::deriveLabel(self::$targets[$double::class]);
+    }
+
+    /**
      * @internal PHP silently drops extra arguments, so a variadic Mockery call
      * converted literally (`allows('a', 'b')`) would only configure the first.
      */

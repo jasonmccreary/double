@@ -12,6 +12,15 @@ final class SameMatcher implements Matcher
         private readonly mixed $expected,
     ) {}
 
+    /**
+     * @internal Used only by MethodExpectation::describeArgumentDiff() to
+     * identify both instances.
+     */
+    public function expected(): mixed
+    {
+        return $this->expected;
+    }
+
     public function matches(mixed $actual): bool
     {
         return $this->expected === $actual;

@@ -194,6 +194,8 @@ $repository->find(456); // throws, nothing was configured for this
 
 Any call that doesn't match a configured expectation fails immediately, by name. Reach for this when you'd rather a test fail the moment its setup is incomplete, instead of discovering it indirectly further down.
 
+A method the class only handles through `__call()` isn't intercepted, so the real `__call()` runs in every mode.
+
 ### Passthru
 
 ```php

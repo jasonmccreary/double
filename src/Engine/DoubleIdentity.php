@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace JMac\Testing\Engine;
 
+use JMac\Testing\Double;
+
 /**
  * @internal
  *
@@ -11,7 +13,7 @@ namespace JMac\Testing\Engine;
  * tracking has to survive independent of whether the eight control verbs
  * (`DoubleControlMethods`) do, since an `override`-generated double
  * deliberately omits those. Split out from `DoubleControlMethods` for
- * exactly that reason: two dunder-prefixed methods and a property, never
+ * exactly that reason: three dunder-prefixed methods and a property, never
  * reserved-name-collision-checked (see `ClassGenerator::RESERVED_METHODS`),
  * so mixing this in is always safe regardless of what the target declares.
  */
@@ -44,6 +46,12 @@ trait DoubleIdentity
         static $id = 0;
 
         return $this->__td_identity ??= (object) ['id' => ++$id];
+    }
+
+    /** @internal Used by ValueFormatter to name a double passed as an argument. */
+    public function __td_label(): string
+    {
+        return Double::labelFor($this);
     }
 
     /** @internal */

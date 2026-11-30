@@ -50,6 +50,17 @@ When a differing value is a long string, its diff elides whatever's shared inste
     + '…m dolor sit Baz amet, con…'
 ```
 
+Two objects of the same class show only the first property that differs, with `...` if there are more. Two doubles of the same type show their object ids:
+
+```
+  book:
+    - App\Book(title: 'Dune', ...)
+    + App\Book(title: 'Emma', ...)
+  handler:
+    - Double(Handler)#12
+    + Double(Handler)#15
+```
+
 A multi-line string (a JSON body, a rendered template, a SQL statement) diffs line by line instead, the same way a `git diff` would — only the changed line, plus a line of context on each side, survives:
 
 ```

@@ -656,6 +656,53 @@ final class MethodExpectationTest extends TestCase
         );
     }
 
+    public function test_compare_arguments_shows_the_properties_that_differ_between_two_objects(): void
+    {
+        $expectation = (new MethodExpectation('save', required: true))->with(new Book('Dune'));
+
+        $this->assertSame(
+            [
+                'kind' => 'comparisons',
+                'comparisons' => [
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- %s(title: 'Dune')\n+ %s(title: 'Emma')", Book::class, Book::class)],
+                ],
+            ],
+            $expectation->compareArguments([new Book('Emma')]),
+        );
+    }
+
+    public function test_compare_arguments_shows_the_objects_that_differ_between_two_arrays(): void
+    {
+        $expectation = (new MethodExpectation('save', required: true))->with([new Book('Dune')]);
+
+        $this->assertSame(
+            [
+                'kind' => 'comparisons',
+                'comparisons' => [
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- [0 => %s(title: 'Dune')]\n+ [0 => %s(title: 'Emma')]", Book::class, Book::class)],
+                ],
+            ],
+            $expectation->compareArguments([[new Book('Emma')]]),
+        );
+    }
+
+    public function test_compare_arguments_identifies_the_instances_for_same(): void
+    {
+        $expected = new Book('Dune');
+        $actual = new Book('Dune');
+        $expectation = (new MethodExpectation('save', required: true))->with(Argument::same($expected));
+
+        $this->assertSame(
+            [
+                'kind' => 'comparisons',
+                'comparisons' => [
+                    ['index' => 0, 'differs' => true, 'text' => sprintf("- %s#%d\n+ %s#%d", Book::class, spl_object_id($expected), Book::class, spl_object_id($actual))],
+                ],
+            ],
+            $expectation->compareArguments([$actual]),
+        );
+    }
+
     /**
      * A differing element count already reads clearly as "array(2)" vs.
      * "array(3)" — no need for the full dump when the short form isn't
