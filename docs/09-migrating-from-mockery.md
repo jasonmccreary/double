@@ -98,7 +98,8 @@ Mockery would stub any method name on a mock, whether or not the real class decl
 | `Mockery::notAnyOf($a, $b)` | `Argument::not()->any($a, $b)` |
 | `Mockery::not($value)` | `Argument::not($value)` |
 | `Mockery::contains(...)` / `hasKey(...)` / `hasValue(...)` | `Argument::contains(...)`. See [searching a collection](05-argument-matching.md#searching-a-collection) |
-| `Mockery::mustBe($value)` / `isEqual($value)` | a plain value passed to `with()`, already the default |
+| `Mockery::mustBe($value)` | a plain value passed to `with()`, already the default |
+| `Mockery::isEqual($value)` | a plain value passed to `with()`, or `Argument::satisfies(fn ($actual) => $actual == $value)` to keep the loose comparison |
 | `Mockery::isSame($value)` | `Argument::same($value)` |
 | `Mockery::ducktype(...)` | not available. See [below](#a-few-things-that-didnt-carry-over) |
 | `andAnyOtherArgs()` | `Argument::remaining()` |
@@ -120,13 +121,35 @@ $connector->expects('connectToCluster')->with(
 
 If the closure's logic genuinely spans several arguments together — not just "ignore the rest," but a check that needs two or more real values at once — `Argument::all()` (see [custom logic across every argument](05-argument-matching.md#custom-logic-across-every-argument)) is the direct equivalent of `withArgs(closure)` itself: it hands the predicate the whole real argument list, the same way Mockery always did.
 
-### Comparison is strict, not loose
+### Comparing arguments
 
-A plain value passed to `with()`/`returns()` is compared with `===`-like strictness. Mockery's default comparison is loose `==`, which for an object argument checked against a string triggers `__toString()` coercion — a `Carbon` instance and a date string can compare equal under Mockery even though they're different types. Double never does this coercion; the two are simply unequal.
+A plain value passed to `with()` follows [one rule](05-argument-matching.md): objects match equal objects (`==`). Everything else must be identical (`===`), including each value in an array.
+
+Mockery does nearly the opposite. It compares with a loose `==`, unless the expected value is an object, which must be the same instance:
+
+| `with()` gets | Call passes | Mockery | Double |
+|---|---|---|---|
+| `1` | `'1'` | match | no match |
+| `['a' => 1, 'b' => 2]` | `['b' => 2, 'a' => 1]` | match | no match |
+| a string | an object whose `__toString()` returns it | match (since 1.6.10) | no match |
+| `Order::class` | an `Order` instance | match | no match |
+| an object | an equal, separate object | no match | match |
+| an array containing an object | an array containing an equal object | match | match |
+
+Two of these need a matcher when you convert:
+
+- **Expectations told apart by instance.** Two `allows()` with equal objects both match, so the most recent one answers every call. Use `Argument::same($object)`.
+- **A class name meaning "an instance of".** `with(Order::class)` becomes `with(Argument::type(Order::class))`.
 
 Converting a suite from Mockery can surface real, previously-silent bugs this way: an expectation that "passed" for years under `==` may legitimately fail under Double because it was never actually checking what it looked like it was checking. If that happens, look at what's actually being compared before assuming the conversion introduced the problem — a `->with()` value that reads as a string may need `Argument::satisfies()` with an explicit cast if the real call genuinely passes an object.
 
 A call that doesn't match an `allows()->with()` returns a safe default (often `null`) in [Loose mode](03-creating-doubles.md#loose-the-default), whereas Mockery throws. For example, PHP coerces `1` passed to a `string` parameter into `'1'`, which doesn't match `with(1)`. If the arguments matter, use `expects()`, which [fails immediately](07-failure-messages.md#a-call-didnt-match-an-expects) with an argument diff.
+
+### Calls the application catches
+
+Mockery throws when a call has no matching expectation, but if the application catches that exception, the test can still pass. At most, `MockeryPHPUnitIntegration` marks it risky. Double [fails at verification](06-verification.md#checking-your-expectations-verify) even when the failure was caught.
+
+This can fail a test that passed for the wrong reason. For example, an `assertStatus(500)` where the 500 came from Mockery's own exception.
 
 ## Modes, not mock kinds
 
