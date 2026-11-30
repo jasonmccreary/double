@@ -23,6 +23,7 @@ use JMac\Testing\Integrations\PHPUnit\PHPUnitUnsatisfiedExpectationException;
 use JMac\Testing\Integrations\PHPUnit\PHPUnitUnsatisfiedReceivedAssertionException;
 use JMac\Testing\Integrations\PHPUnit\PHPUnitUnusedAssertionException;
 use JMac\Testing\Matching\Argument;
+use JMac\Testing\Matching\EqualsMatcher;
 use JMac\Testing\OverriddenDouble;
 use JMac\Testing\Tests\Support\AuthorizerInterface;
 use JMac\Testing\Tests\Support\AuthorizingLogger;
@@ -39,6 +40,7 @@ use JMac\Testing\Tests\Support\FinalLogger;
 use JMac\Testing\Tests\Support\HasAbstractStaticMethod;
 use JMac\Testing\Tests\Support\HasInvokeMethod;
 use JMac\Testing\Tests\Support\HasMagicMethod;
+use JMac\Testing\Tests\Support\HasObjectDefault;
 use JMac\Testing\Tests\Support\HasStaticMethod;
 use JMac\Testing\Tests\Support\ImplementsStaticMethodInterface;
 use JMac\Testing\Tests\Support\IntersectionReturnInterface;
@@ -999,6 +1001,61 @@ final class DoubleTest extends TestCase
         $clone->find(42);
 
         $double->received('find')->with(42);
+    }
+
+    public function test_a_double_matches_itself_but_not_another_double_of_the_same_type(): void
+    {
+        $first = Double::for(BookRepositoryInterface::class);
+        $second = Double::for(BookRepositoryInterface::class);
+        $matcher = new EqualsMatcher($first);
+
+        $this->assertTrue($matcher->matches($first));
+        $this->assertFalse($matcher->matches($second));
+    }
+
+    public function test_a_double_in_an_array_does_not_match_another_double(): void
+    {
+        $first = Double::for(BookRepositoryInterface::class);
+        $second = Double::for(BookRepositoryInterface::class);
+        $matcher = new EqualsMatcher([$first]);
+
+        $this->assertTrue($matcher->matches([$first]));
+        $this->assertFalse($matcher->matches([$second]));
+    }
+
+    public function test_overridden_doubles_do_not_match_each_other(): void
+    {
+        $first = Double::for(AuthorizerInterface::class, override: true)->instance();
+        $second = Double::for(AuthorizerInterface::class, override: true)->instance();
+
+        $this->assertFalse((new EqualsMatcher($first))->matches($second));
+    }
+
+    public function test_readonly_doubles_do_not_match_each_other(): void
+    {
+        $first = Double::for(ReadOnlyLogger::class);
+        $second = Double::for(ReadOnlyLogger::class);
+
+        $this->assertFalse((new EqualsMatcher($first))->matches($second));
+    }
+
+    public function test_a_clone_matches_its_original(): void
+    {
+        $double = Double::for(BookRepositoryInterface::class);
+
+        $this->assertTrue((new EqualsMatcher($double))->matches(clone $double));
+    }
+
+    public function test_with_tells_two_doubles_of_the_same_type_apart(): void
+    {
+        $first = Double::for(BookRepositoryInterface::class);
+        $second = Double::for(BookRepositoryInterface::class);
+        $double = Double::for(HasObjectDefault::class);
+        $double->allows('value')->with($first)->returns('first');
+        $double->allows('value')->with($second)->returns('second');
+
+        $this->assertSame('first', $double->value($first));
+        $this->assertSame('second', $double->value($second));
     }
 
     /**

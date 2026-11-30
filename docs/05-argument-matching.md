@@ -11,7 +11,7 @@ $repository->allows('save')->with($book);         // matches $book, or a separat
 $repository->allows('saveAll')->with([$book]);    // matches [$book], or an array with an equal Book
 ```
 
-Arrays must have the same keys in the same order. Objects compare their properties with `==` too, so a property of `1` equals `'1'`. That default is enough for most calls, since most tests care that the right data arrived, not that it's the very same object reference.
+Arrays must have the same keys in the same order. Objects compare their properties with `==` too, so a property of `1` equals `'1'`. Two doubles are never equal, so a double only matches itself. That default is enough for most calls, since most tests care that the right data arrived, not that it's the very same object reference.
 
 For anything looser than that (any argument at all, an instance of a class, a string in a particular shape, or that exact instance rather than merely an equal one), reach for `Argument` and its dynamic matchers.
 
@@ -54,7 +54,7 @@ Give `any()` one or more values and it narrows to "matches one of these" rather 
 $repository->allows('save')->with(Argument::same($book))->returns(true);
 ```
 
-A plain object passed to `with()` matches an equivalent object, as described above. `Argument::same()` is for when you need this exact instance and no other, checked with `===`. Use it to tell two doubles of the same type apart, since they can be equal. It's named after PHPUnit's own `assertSame()`.
+A plain object passed to `with()` matches an equivalent object, as described above. `Argument::same()` is for when you need this exact instance and no other, checked with `===`. It's named after PHPUnit's own `assertSame()`.
 
 ## By type
 
